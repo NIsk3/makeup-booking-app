@@ -28,7 +28,7 @@ export const appointments = pgTable("appointments", {
 
 export const insertAppointmentSchema = createInsertSchema(appointments, {
   clientName: z.string().min(2, "Name must be at least 2 characters"),
-  date: z.date({ required_error: "Please select a date" }),
+  date: z.coerce.date({ required_error: "Please select a date" }),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format"),
   service: z.string().min(1, "Please select a service"),
 }).omit({
