@@ -10,64 +10,50 @@ export const appointmentSchema = z.object({
 
 export type Appointment = z.infer<typeof appointmentSchema>;
 
-// Mock In-Memory Database
-let appointments: Appointment[] = [
-  {
-    id: "1",
-    clientName: "Ana Petrović",
-    date: new Date(new Date().setHours(10, 0, 0, 0)),
-    time: "10:00",
-    service: "Bridal Makeup"
-  },
-  {
-    id: "2",
-    clientName: "Marija Jovanović",
-    date: new Date(new Date().setDate(new Date().getDate() + 1)),
-    time: "14:30",
-    service: "Evening Glam"
-  }
-];
-
-// Mock API Calls
 export const api = {
   getAppointments: async (): Promise<Appointment[]> => {
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return [...appointments].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const response = await fetch("/api/appointments");
+    if (!response.ok) {
+      throw new Error("Failed to fetch appointments");
+    }
+    const data = await response.json();
+    return data.map((app: any) => ({
+      ...app,
+      date: new Date(app.date),
+    }));
   },
 
   createAppointment: async (data: Appointment): Promise<Appointment> => {
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Simple conflict detection
-    const isTaken = appointments.some(app => {
-      const appDate = new Date(app.date).toDateString();
-      const newDate = new Date(data.date).toDateString();
-      return appDate === newDate && app.time === data.time;
+    const response = await fetch("/api/appointments", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        ...data,
+        date: data.date.toISOString(),
+      }),
     });
 
-    if (isTaken) {
-      throw new Error("This time slot is already booked.");
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || "Failed to create appointment");
     }
 
-    const newAppointment = { ...data, id: Math.random().toString(36).substr(2, 9) };
-    appointments.push(newAppointment);
-    
-    // Schedule notification logic (simulated backend trigger)
-    scheduleNotification(newAppointment);
-    
-    return newAppointment;
+    const result = await response.json();
+    return {
+      ...result,
+      date: new Date(result.date),
+    };
   },
 
   deleteAppointment: async (id: string): Promise<void> => {
-    await new Promise(resolve => setTimeout(resolve, 500));
-    appointments = appointments.filter(app => app.id !== id);
-  }
-};
+    const response = await fetch(`/api/appointments/${id}`, {
+      method: "DELETE",
+    });
 
-const scheduleNotification = (appointment: Appointment) => {
-  // Logic to calculate 10 mins before
-  // In a real backend, this would use a job queue
-  // Here we just log it as the prompt requested "logic in app.js" (or equivalent)
-  console.log(`Notification scheduled for ${appointment.clientName} at ${appointment.time}`);
+    if (!response.ok) {
+      throw new Error("Failed to delete appointment");
+    }
+  },
 };
