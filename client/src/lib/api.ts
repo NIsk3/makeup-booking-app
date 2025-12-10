@@ -38,6 +38,18 @@ export const api = {
 
   createAppointment: async (data: Appointment): Promise<Appointment> => {
     await new Promise(resolve => setTimeout(resolve, 500));
+    
+    // Simple conflict detection
+    const isTaken = appointments.some(app => {
+      const appDate = new Date(app.date).toDateString();
+      const newDate = new Date(data.date).toDateString();
+      return appDate === newDate && app.time === data.time;
+    });
+
+    if (isTaken) {
+      throw new Error("This time slot is already booked.");
+    }
+
     const newAppointment = { ...data, id: Math.random().toString(36).substr(2, 9) };
     appointments.push(newAppointment);
     
@@ -45,6 +57,11 @@ export const api = {
     scheduleNotification(newAppointment);
     
     return newAppointment;
+  },
+
+  deleteAppointment: async (id: string): Promise<void> => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    appointments = appointments.filter(app => app.id !== id);
   }
 };
 

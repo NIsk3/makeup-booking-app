@@ -42,10 +42,10 @@ export function AppointmentForm() {
         Notification.requestPermission();
       }
     },
-    onError: () => {
+    onError: (error) => {
       toast({
-        title: "Error",
-        description: "Failed to schedule appointment. Please try again.",
+        title: "Booking Failed",
+        description: error.message || "Failed to schedule appointment. Please try again.",
         variant: "destructive",
       });
     },
@@ -171,7 +171,7 @@ export function AppointmentForm() {
               {mutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Booking...
+                  Checking availability...
                 </>
               ) : (
                 "Confirm Booking"
